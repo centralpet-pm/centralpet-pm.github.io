@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1F4E78">
+<meta name="robots" content="noindex, nofollow">
+<title>Bipar validade - Central Pet</title>
+</head>
+<body style="font-family:Arial,sans-serif;margin:0;background:#F3F6F9">
+<div id="carregando" style="padding:24px;font-size:18px;color:#1F4E78;font-weight:bold">Carregando o aplicativo...</div>
+<script>
+/*
+ * Central Pet - Bipar validade (página própria, com câmera ao vivo).
+ * Esta página só carrega o layout do aplicativo a partir da planilha e
+ * conversa com ela pela API do Apps Script. Nenhum dado fica aqui:
+ * tudo pede o PIN da aba Configurações.
+ */
+var API = 'https://script.google.com/macros/s/AKfycbxN1k3UFAmOAL87XYv5x8chJkUvLzqi9NhhGF38Y27uyyM1ccHAr0cunBGw1OoKTz7bNw/exec';
+
+// Substitui o "google.script.run" do Apps Script por chamadas à API.
+var PONTE = "<script>(function(){" +
+  "var API=" + JSON.stringify(API) + ";" +
+  "function criarRun(){var ok=function(){},falha=function(){};" +
+  "var p=new Proxy({},{get:function(_,nome){" +
+  "if(nome==='withSuccessHandler')return function(f){ok=f;return p;};" +
+  "if(nome==='withFailureHandler')return function(f){falha=f;return p;};" +
+  "return function(){var args=Array.prototype.slice.call(arguments);" +
+  "fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:nome,args:args})})" +
+  ".then(function(r){return r.json();})" +
+  ".then(function(j){if(j.ok)ok(j.r);else falha(new Error(j.erro||'Erro na planilha.'));})" +
+  ".catch(function(){falha(new Error('Sem conexão com a planilha. Confira a internet e tente de novo.'));});};" +
+  "}});return p;}" +
+  "window.google={script:{get run(){return criarRun();}}};" +
+  "})();<\/script>";
+
+function erro(msg) {
+  document.getElementById('carregando').innerHTML = msg +
+    '<br><br><button onclick="location.reload()" style="font-size:18px;padding:12px 20px;border:0;border-radius:10px;background:#1F4E78;color:#fff">Tentar de novo</button>';
+}
+
+fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+             body: JSON.stringify({ api: 'app_fonte', args: [] }) })
+  .then(function (r) { return r.json(); })
+  .then(function (j) {
+    if (!j.ok || !j.r) return erro('Não consegui carregar o aplicativo.');
+    var html = j.r
+      .replace('<base target="_top">', '<meta charset="utf-8"><title>Bipar validade - Central Pet</title>')
+      // Aqui a câmera ao vivo funciona também no iPhone
+      .replace('const IOS = ', 'const IOS = false && ')
+      .replace('<script', PONTE + '<script');
+    document.open();
+    document.write(html);
+    document.close();
+  })
+  .catch(function () { erro('Sem internet ou planilha fora do ar.'); });
+</script>
+</body>
+</html>
