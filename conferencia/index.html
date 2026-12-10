@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Conferência de cadastro - Central Pet</title>
+<style>
+  :root { --azul:#1f4e79; --verde:#1e8e3e; --vermelho:#c5221f; --amarelo:#f9ab00; --cinza:#5f6368; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#f1f3f4; color:#202124; font-size:17px; }
+  header { background:var(--azul); color:#fff; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; }
+  header b { font-size:18px; }
+  header small { opacity:.85; }
+  main { padding:12px; max-width:560px; margin:0 auto; }
+  .card { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .oculto { display:none !important; }
+  label { display:block; font-weight:600; margin:6px 0; }
+  input[type=text], input[type=tel], input[type=number], input[type=password] {
+    width:100%; font-size:20px; padding:12px; border:2px solid #dadce0; border-radius:10px; }
+  input:focus { outline:none; border-color:var(--azul); }
+  button { font-size:18px; font-weight:600; border:0; border-radius:10px; padding:14px; color:#fff; background:var(--azul); width:100%; margin-top:8px; cursor:pointer; }
+  button.verde { background:var(--verde); } button.vermelho { background:var(--vermelho); }
+  button.cinza { background:var(--cinza); } button.claro { background:#e8eaed; color:#202124; }
+  .linha { display:flex; gap:8px; } .linha > * { flex:1; }
+  .abas { display:flex; gap:8px; margin-bottom:12px; }
+  .abas button { margin:0; background:#e8eaed; color:#202124; }
+  .abas button.ativo { background:var(--azul); color:#fff; }
+  .grande { font-size:22px; font-weight:700; margin:4px 0; }
+  .ok { border-left:8px solid var(--verde); } .erro { border-left:8px solid var(--vermelho); } .alerta { border-left:8px solid var(--amarelo); }
+  .tag { display:inline-block; padding:3px 8px; border-radius:6px; font-size:14px; font-weight:700; color:#fff; }
+  .tag.v { background:var(--verde); } .tag.r { background:var(--vermelho); } .tag.a { background:var(--amarelo); color:#202124; }
+  #leitor { width:100%; margin-top:8px; border-radius:10px; overflow:hidden; }
+  #carregando { text-align:center; padding:8px; color:var(--cinza); }
+  .item { padding:12px; border:1px solid #dadce0; border-radius:10px; margin-top:8px; cursor:pointer; }
+  .item:active { background:#e8f0fe; }
+  .item small { color:var(--cinza); }
+  #aviso { position:fixed; left:12px; right:12px; bottom:12px; padding:14px; border-radius:10px; color:#fff; font-weight:600; text-align:center; z-index:9; }
+  .hist { font-size:15px; padding:6px 0; border-bottom:1px solid #eee; }
+  .nomes button { background:#e8eaed; color:#202124; }
+</style>
+</head>
+<body>
+<header>
+  <div><b>Conferência de cadastro</b><br><small id="quemTopo">Central Pet</small></div>
+  <button id="btnSair" class="claro oculto" style="width:auto;margin:0;padding:8px 12px;font-size:15px" onclick="trocarPessoa()">Trocar</button>
+</header>
+
+<main>
+  <!-- PIN -->
+  <div id="telaPin" class="card">
+    <label>PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button onclick="entrar()">Entrar</button>
+  </div>
+
+  <!-- Quem está usando -->
+  <div id="telaQuem" class="card oculto">
+    <label>Quem está conferindo?</label>
+    <div id="nomes" class="nomes"></div>
+  </div>
+
+  <!-- App -->
+  <div id="telaApp" class="oculto">
+    <div class="abas">
+      <button id="aba1" class="ativo" onclick="modo(1)">Checar rápido</button>
+      <button id="aba2" onclick="modo(2)">Conferir e contar</button>
+    </div>
+
+    <div class="card">
+      <label>Código de barras</label>
+      <div class="linha">
+        <input id="codigo" type="tel" inputmode="numeric" placeholder="Bipe com a câmera" onkeydown="if(event.key==='Enter')buscar()">
+      </div>
+      <div class="linha">
+        <button class="verde" id="btnCamera" onclick="abrirCamera()">Usar câmera</button>
+        <button class="claro" onclick="buscar()" style="flex:.5">Buscar</button>
+      </div>
+      <div id="leitor"></div>
+      <div id="carregando" class="oculto">Procurando...</div>
+      <input id="foto" type="file" accept="image/*" capture="environment" style="display:none" onchange="lerFoto(this)">
+      <button class="cinza oculto" id="btnFoto" onclick="$('foto').click()">Tirar foto do código de barras</button>
+    </div>
+
+    <!-- Resultado -->
+    <div id="resultado" class="card oculto"></div>
+
+    <!-- Busca por nome (modo 2, quando não acha ou é outro produto) -->
+    <div id="telaBusca" class="card oculto">
+      <label id="tituloBusca">Procure o produto certo</label>
+      <input id="termo" type="text" placeholder="Nome ou código interno" oninput="buscarNomeDepois()">
+      <div id="lista"></div>
+      <button class="claro" onclick="naoAcho()">Não acho o produto</button>
+    </div>
+
+    <!-- Formulário de salvar (modo 2) -->
+    <div id="telaSalvar" class="card oculto">
+      <div id="escolhido"></div>
+      <label>Quantidade contada (opcional)</label>
+      <input id="qtd" type="number" inputmode="decimal" placeholder="Deixe vazio se não contou">
+      <div id="blocoNome" class="oculto">
+        <label>Nome certo</label>
+        <input id="nomeCerto" type="text" placeholder="Como está na embalagem">
+      </div>
+      <button class="claro" id="btnNomeErrado" onclick="nomeErrado()">O nome está errado</button>
+      <button class="claro" id="btnOutro" onclick="outroProduto()">O código está no produto errado</button>
+      <button class="verde" onclick="salvarModo2()">Salvar e bipar o próximo</button>
+    </div>
+
+    <div class="card">
+      <label>Salvos agora</label>
+      <div id="hist"><small>Nada ainda.</small></div>
+    </div>
+  </div>
+</main>
+
+<div id="aviso" class="oculto"></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let PIN = localStorage.getItem('cp_conf_pin') || '';
+  let QUEM = localStorage.getItem('cp_conf_quem') || '';
+  let MODO = Number(localStorage.getItem('cp_conf_modo') || 1);
+  let camera = null;
+  let atual = null;      // resultado da busca do código
+  let escolhido = null;  // produto escolhido no modo 2
+  let problema = '';     // problema que vai para "Para lançar"
+  let timerBusca = null;
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  /* ---------- telas ---------- */
+  function mostrar(id) { ['telaPin','telaQuem','telaApp'].forEach(t => $(t).classList.toggle('oculto', t !== id)); }
+  function aviso(msg, tipo) {
+    const a = $('aviso'); a.textContent = msg;
+    a.style.background = tipo === 'erro' ? 'var(--vermelho)' : tipo === 'aviso' ? '#b06000' : 'var(--verde)';
+    a.classList.remove('oculto'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.add('oculto'), 3500);
+  }
+  const API = 'https://script.google.com/macros/s/AKfycbxWwT7AmGKx_15kp0JGoODVy8rgmDZSafdAkZMsDlFgRanTcxVygWmnxWhOkT20Ruvb/exec';
+  const NOMES = { entrar: ['pin'], buscarCodigo: ['pin', 'ean'], buscarNome: ['pin', 'termo'], salvar: ['pin', 'd'] };
+  async function srv(fn, ...args) {
+    const q = new URLSearchParams({ acao: fn });
+    NOMES[fn].forEach((k, i) => q.set(k, typeof args[i] === 'object' ? JSON.stringify(args[i]) : String(args[i] == null ? '' : args[i])));
+    try {
+      const resp = await fetch(API + '?' + q.toString(), { redirect: 'follow' });
+      const j = await resp.json();
+      if (!j.ok) throw new Error(j.erro || 'Erro');
+      return j.r;
+    } catch (e) {
+      aviso(e.message === 'Failed to fetch' ? 'Sem internet. Tente de novo.' : (e.message || 'Erro'), 'erro');
+      throw e;
+    }
+  }
+
+  /* ---------- entrada ---------- */
+  async function entrar() {
+    const p = $('pin').value.trim() || PIN;
+    try {
+      const r = await srv('entrar', p);
+      PIN = p; localStorage.setItem('cp_conf_pin', p);
+      $('nomes').innerHTML = r.equipe.map(n => `<button onclick="escolherQuem('${n.replace(/'/g, '')}')">${n}</button>`).join('');
+      if (QUEM) iniciarApp(); else mostrar('telaQuem');
+    } catch (e) { localStorage.removeItem('cp_conf_pin'); PIN = ''; mostrar('telaPin'); }
+  }
+  function escolherQuem(n) { QUEM = n; localStorage.setItem('cp_conf_quem', n); iniciarApp(); }
+  function trocarPessoa() { QUEM = ''; localStorage.removeItem('cp_conf_quem'); $('btnSair').classList.add('oculto'); $('quemTopo').textContent = 'Central Pet'; mostrar('telaQuem'); }
+  function iniciarApp() {
+    $('quemTopo').textContent = QUEM; $('btnSair').classList.remove('oculto');
+    mostrar('telaApp'); modo(MODO);
+  }
+  function modo(m) {
+    MODO = m; localStorage.setItem('cp_conf_modo', m);
+    $('aba1').classList.toggle('ativo', m === 1); $('aba2').classList.toggle('ativo', m === 2);
+    limpar();
+  }
+  function limpar() {
+    atual = null; escolhido = null; problema = '';
+    ['resultado','telaBusca','telaSalvar','blocoNome'].forEach(id => $(id).classList.add('oculto'));
+    $('btnNomeErrado').classList.remove('oculto'); $('btnOutro').classList.remove('oculto');
+    $('codigo').value = ''; $('qtd').value = ''; $('nomeCerto').value = ''; $('termo').value = ''; $('lista').innerHTML = '';
+  }
+
+  /* ---------- som ---------- */
+  let ctx = null;
+  function prepararSom() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {} }
+  function bip(bom) {
+    try { if (navigator.vibrate) navigator.vibrate(bom ? 80 : [120, 80, 120]);
+      if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = bom ? 1200 : 300; o.connect(g); g.connect(ctx.destination);
+      g.gain.value = .15; o.start(); o.stop(ctx.currentTime + (bom ? .12 : .35)); } catch (e) {}
+  }
+
+  /* ---------- câmera (mesmo jeito do app da validade) ---------- */
+  const FORMATOS = () => [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+    Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_128];
+  function abrirCamera() {
+    prepararSom();
+    if (typeof Html5Qrcode === 'undefined') return aviso('Câmera indisponível. Digite o código.', 'aviso');
+    if (camera) return pararCamera();
+    camera = new Html5Qrcode('leitor', { formatsToSupport: FORMATOS() });
+    $('btnCamera').textContent = 'Parar câmera';
+    camera.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 280, height: 140 }, aspectRatio: 1.6 },
+      txt => { $('codigo').value = txt; pararCamera(); buscar(); }, () => {})
+      .catch(() => { camera = null; IOS_FOTO = true; $('btnCamera').textContent = 'Usar câmera'; $('btnFoto').classList.remove('oculto');
+        aviso('A câmera ao vivo foi bloqueada. Toque em "Tirar foto do código de barras".', 'aviso');
+        $('foto').click(); });
+  }
+  function pararCamera() {
+    $('btnCamera').textContent = 'Usar câmera';
+    if (camera) { const c = camera; camera = null; c.stop().then(() => c.clear()).catch(() => {}); }
+  }
+  /** Depois de salvar, abre a câmera de novo para o próximo produto. */
+  function proximo() { setTimeout(() => { if (!camera && !IOS_FOTO) abrirCamera(); }, 700); }
+  let IOS_FOTO = false;
+  function lerFoto(input) {
+    const arq = input.files && input.files[0]; input.value = '';
+    if (!arq) return;
+    if (typeof Html5Qrcode === 'undefined') return aviso('Leitor indisponível. Digite o código.', 'aviso');
+    aviso('Lendo a foto...', 'aviso');
+    const h = new Html5Qrcode('leitor', { formatsToSupport: FORMATOS() });
+    h.scanFile(arq, false)
+      .then(txt => { $('codigo').value = txt; h.clear(); buscar(); })
+      .catch(() => { h.clear(); bip(false); aviso('Não consegui ler. Tire a foto mais perto, com o código reto e com luz.', 'erro'); });
+  }
+
+  /* ---------- busca do código ---------- */
+  async function buscar() {
+    const cod = $('codigo').value.replace(/\D/g, '');
+    if (!cod) return aviso('Bipe ou digite o código de barras.', 'aviso');
+    const guardado = cod;
+    limpar(); $('codigo').value = guardado;
+    $('carregando').classList.remove('oculto');
+    let r;
+    try { r = await srv('buscarCodigo', PIN, guardado); } finally { $('carregando').classList.add('oculto'); }
+    atual = r;
+    bip(r.achou);
+    if (MODO === 1) mostrarModo1(r); else mostrarModo2(r);
+  }
+
+  function cartao(html, classe) {
+    const c = $('resultado'); c.className = 'card ' + classe; c.innerHTML = html;
+  }
+
+  /* ---------- MODO 1: Checar rápido ---------- */
+  function listaRepetidos(r, clicavel) {
+    return r.produtos.map((p, i) => `<div class="item" ${clicavel ? `onclick="escolherRepetido(${i})"` : ''}><b>${p.codigo}</b> ${esc(p.nome)}</div>`).join('');
+  }
+  function mostrarModo1(r) {
+    if (r.repetido) {
+      cartao(`<span class="tag a">CÓDIGO REPETIDO</span><div class="grande">${r.ean}</div><small>Está em ${r.produtos.length} produtos:</small>${listaRepetidos(r, false)}
+        <button class="vermelho" onclick="anotarRepetido1()">Anotar para corrigir</button>
+        <button class="claro" onclick="pularModo1()">Só conferir, não anotar</button>`, 'alerta');
+      return;
+    }
+    if (r.achou) {
+      cartao(`<span class="tag v">ACHOU</span><div class="grande">${r.produto.codigo} ${esc(r.produto.nome)}</div><small>Código de barras ${r.ean}</small>`, 'ok');
+      gravar({ modo: 'Checar rápido', ean: r.ean, resultado: 'Achou', codigo: r.produto.codigo, nome: r.produto.nome }, true);
+      $('codigo').value = '';
+      proximo();
+    } else {
+      let pend = r.pendente ? `<p><span class="tag a">JÁ ANOTADO</span> por ${esc(r.pendente.quem)}: ${esc(r.pendente.problema)} ${r.pendente.codigo ? '→ ' + r.pendente.codigo + ' ' + esc(r.pendente.nome) : ''}</p>` : '';
+      cartao(`<span class="tag r">NÃO ACHOU</span><div class="grande">${r.ean}</div>${pend}
+        <button class="vermelho" onclick="anotarModo1()">Anotar para cadastrar</button>
+        <button class="claro" onclick="pularModo1()">Só conferir, não anotar</button>`, r.pendente ? 'alerta' : 'erro');
+    }
+  }
+  function anotarModo1() {
+    gravar({ modo: 'Checar rápido', ean: atual.ean, resultado: 'Não achou', problema: 'Código de barras não está no cadastro' });
+    limpar(); proximo();
+  }
+  function anotarRepetido1() {
+    gravar({ modo: 'Checar rápido', ean: atual.ean, resultado: 'Repetido',
+      codigo: atual.produtos.map(p => p.codigo).join(' / '), nome: atual.produtos.map(p => p.nome).join(' / '),
+      problema: 'Código de barras repetido em ' + atual.produtos.length + ' produtos' });
+    limpar(); proximo();
+  }
+  function pularModo1() {
+    gravar({ modo: 'Checar rápido', ean: atual.ean, resultado: atual.repetido ? 'Repetido' : 'Não achou' }, true);
+    limpar(); proximo();
+  }
+
+  /* ---------- MODO 2: Conferir e contar ---------- */
+  function mostrarModo2(r) {
+    if (r.repetido) {
+      cartao(`<span class="tag a">CÓDIGO REPETIDO</span><div class="grande">${r.ean}</div><small>Está em ${r.produtos.length} produtos. Toque no produto certo, o que está na sua mão:</small>${listaRepetidos(r, true)}`, 'alerta');
+      return;
+    }
+    if (r.achou) {
+      escolhido = r.produto; problema = '';
+      cartao(`<span class="tag v">ACHOU</span><div class="grande">${r.produto.codigo} ${esc(r.produto.nome)}</div><small>Código de barras ${r.ean}${r.produto.estoque !== '' ? ' · estoque no sistema: ' + r.produto.estoque : ''}</small>`, 'ok');
+      $('escolhido').innerHTML = '';
+      $('telaSalvar').classList.remove('oculto');
+      $('qtd').focus();
+    } else {
+      problema = 'Falta código de barras no produto';
+      let pend = r.pendente ? `<p><span class="tag a">JÁ ANOTADO</span> por ${esc(r.pendente.quem)}: ${esc(r.pendente.problema)} ${r.pendente.codigo ? '→ ' + r.pendente.codigo + ' ' + esc(r.pendente.nome) : ''}</p>` : '';
+      cartao(`<span class="tag r">NÃO ACHOU</span><div class="grande">${r.ean}</div>${pend}<small>Procure o produto pelo nome ou código interno.</small>`, r.pendente ? 'alerta' : 'erro');
+      $('tituloBusca').textContent = 'Procure o produto certo';
+      $('telaBusca').classList.remove('oculto');
+      $('termo').focus();
+    }
+  }
+  function escolherRepetido(i) {
+    escolhido = atual.produtos[i];
+    problema = 'Código de barras repetido (o certo é este)';
+    window._outros = atual.produtos.filter((p, j) => j !== i).map(p => p.codigo + ' ' + p.nome).join(' / ');
+    $('escolhido').innerHTML = `<label>Produto certo</label><div class="grande">${escolhido.codigo} ${esc(escolhido.nome)}</div>`;
+    $('btnOutro').classList.add('oculto');
+    $('telaSalvar').classList.remove('oculto');
+    $('qtd').focus();
+  }
+  function buscarNomeDepois() { clearTimeout(timerBusca); timerBusca = setTimeout(buscarNome, 350); }
+  async function buscarNome() {
+    const t = $('termo').value.trim();
+    if (t.length < 2) { $('lista').innerHTML = ''; return; }
+    const lista = await srv('buscarNome', PIN, t);
+    window._lista = lista;
+    $('lista').innerHTML = lista.length
+      ? lista.map((p, i) => `<div class="item" onclick="escolher(${i})"><b>${p.codigo}</b> ${esc(p.nome)}<br><small>${p.ean ? 'Código de barras ' + p.ean : 'Sem código de barras'}</small></div>`).join('')
+      : '<p><small>Nada encontrado.</small></p>';
+  }
+  function escolher(i) {
+    escolhido = window._lista[i];
+    $('telaBusca').classList.add('oculto');
+    $('escolhido').innerHTML = `<label>Produto escolhido</label><div class="grande">${escolhido.codigo} ${esc(escolhido.nome)}</div>`;
+    $('btnOutro').classList.add('oculto');
+    $('telaSalvar').classList.remove('oculto');
+    $('qtd').focus();
+  }
+  function naoAcho() {
+    escolhido = { codigo: '', nome: '' };
+    problema = 'Produto não encontrado no cadastro';
+    $('telaBusca').classList.add('oculto');
+    $('escolhido').innerHTML = '<label>Produto não encontrado</label><small>Escreva o nome que está na embalagem.</small>';
+    $('btnOutro').classList.add('oculto'); $('btnNomeErrado').classList.add('oculto');
+    $('blocoNome').classList.remove('oculto');
+    $('telaSalvar').classList.remove('oculto');
+    $('nomeCerto').focus();
+  }
+  function nomeErrado() {
+    $('blocoNome').classList.remove('oculto'); $('btnNomeErrado').classList.add('oculto');
+    $('nomeCerto').value = escolhido && escolhido.nome ? escolhido.nome : '';
+    $('nomeCerto').focus();
+  }
+  function outroProduto() {
+    problema = 'Código de barras está no produto errado';
+    $('telaSalvar').classList.add('oculto');
+    $('tituloBusca').textContent = 'Qual é o produto certo deste código?';
+    $('telaBusca').classList.remove('oculto');
+    $('termo').focus();
+  }
+  function salvarModo2() {
+    const nomeCerto = $('blocoNome').classList.contains('oculto') ? '' : $('nomeCerto').value.trim();
+    if (problema === 'Produto não encontrado no cadastro' && !nomeCerto) return aviso('Escreva o nome do produto.', 'aviso');
+    let prob = problema;
+    if (nomeCerto && escolhido.nome && nomeCerto.toUpperCase() !== escolhido.nome.toUpperCase()) {
+      prob = prob ? prob + ' + nome errado' : 'Nome errado';
+    }
+    gravar({
+      modo: 'Conferir e contar', ean: atual.ean,
+      resultado: atual.repetido ? 'Repetido' : atual.achou ? 'Achou' : 'Não achou',
+      obs: atual.repetido && problema.indexOf('repetido') >= 0 ? 'Tirar o código de: ' + (window._outros || '') : '',
+      codigo: escolhido.codigo, nome: escolhido.nome,
+      quantidade: $('qtd').value, problema: prob, nomeCerto: prob ? nomeCerto : ''
+    });
+    limpar(); proximo();
+  }
+
+  /* ---------- gravar ---------- */
+  const HIST = [];
+  function gravar(d, silencioso) {
+    d.quem = QUEM;
+    const texto = (d.problema ? '⚠️ ' + d.problema + ' · ' : '✅ ') + d.ean + (d.codigo ? ' → ' + d.codigo + ' ' + d.nome : '') + (d.quantidade ? ' · qtd ' + d.quantidade : '');
+    srv('salvar', PIN, d).then(() => {
+      HIST.unshift(texto); if (HIST.length > 15) HIST.pop();
+      $('hist').innerHTML = HIST.map(h => `<div class="hist">${esc(h)}</div>`).join('');
+      if (!silencioso) aviso(d.problema ? 'Anotado em "Para lançar".' : 'Salvo.');
+    });
+  }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  /* ---------- início ---------- */
+  if (PIN) entrar(); else mostrar('telaPin');
+</script>
+</body>
+</html>
