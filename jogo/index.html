@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FECD00">
+<title>Jogo da Memória dos pets | Central Pet</title>
+<meta name="description" content="Ache os pares e conheça os cachorros da Central Pet, pet shop em Pará de Minas. Jogue de graça no celular ou no computador.">
+<link rel="canonical" href="https://centralpetpm.com.br/jogo/">
+<link rel="icon" href="../assets/img/favicon.png">
+<meta property="og:title" content="Jogo da Memória dos pets | Central Pet">
+<meta property="og:description" content="Ache os pares e conheça os cachorros da Central Pet, pet shop em Pará de Minas. Jogue de graça no celular ou no computador.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://centralpetpm.com.br/jogo/">
+<meta property="og:image" content="https://centralpetpm.com.br/jogo/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:"Baloo 2";src:url(../assets/fonts/baloo2-latin.woff2) format("woff2");font-display:swap;font-weight:400 800}
+@font-face{font-family:"Open Sans";src:url(../assets/fonts/opensans-latin.woff2) format("woff2");font-display:swap;font-weight:600}
+:root{--amarelo:#FECD00;--preto:#141414;--branco:#fff}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--amarelo) url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMjAgMjIwIj48ZGVmcz48ZyBpZD0icCI+PGVsbGlwc2UgY3g9Ii0xMyIgY3k9Ii01IiByeD0iNC40IiByeT0iNS42Ii8+PGVsbGlwc2UgY3g9Ii01IiBjeT0iLTEzIiByeD0iNC40IiByeT0iNS42Ii8+PGVsbGlwc2UgY3g9IjUiIGN5PSItMTMiIHJ4PSI0LjQiIHJ5PSI1LjYiLz48ZWxsaXBzZSBjeD0iMTMiIGN5PSItNSIgcng9IjQuNCIgcnk9IjUuNiIvPjxwYXRoIGQ9Ik0tMTAgMTFDLTE0IDQtNi0yIDAtMnMxNCA2IDEwIDEzYy0zIDUtMTcgNS0yMCAwWiIvPjwvZz48L2RlZnM+PGcgZmlsbD0iIzE0MTQxNCIgZmlsbC1vcGFjaXR5PSIuMDYiPjx1c2UgaHJlZj0iI3AiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU1IDU1KSByb3RhdGUoLTE4KSIvPjx1c2UgaHJlZj0iI3AiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2NSAxNjUpIHJvdGF0ZSgxNikiLz48L2c+PC9zdmc+") 0 0/220px;color:var(--preto);font:600 17px/1.45 "Open Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,button,.nome,.placar b,.aviso{font-family:"Baloo 2",sans-serif}
+button{font-size:inherit;border:0;cursor:pointer;color:inherit;touch-action:manipulation}
+:focus-visible{outline:4px solid #107CD4;outline-offset:3px}
+.tela{display:none;min-height:100vh;min-height:100dvh;flex-direction:column}
+.tela.ativa{display:flex}
+.faixa{height:16px;border-top:6px solid var(--preto);flex:none;background:linear-gradient(90deg,#B24787 25%,#BAD42E 25% 50%,#FECD00 50% 75%,#107CD4 75%)}
+.pilula{background:var(--preto);color:var(--branco);border-radius:99px;padding:10px 26px;font-weight:700;font-size:20px;line-height:1.3;text-decoration:none;display:inline-block}
+.pilula.clara{background:var(--branco);color:var(--preto)}
+
+/* inicio */
+.capa{flex:1;display:flex;min-height:0}
+.mural{position:relative;width:54%;overflow:hidden;background:var(--preto);border-right:12px solid var(--branco)}
+.fotos{position:absolute;left:50%;top:50%;width:max(112%,150vh);transform:translate(-50%,-50%) rotate(-9deg);display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.fotos img{width:100%;display:block;border-radius:14%;border:5px solid var(--branco)}
+.painel{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px clamp(20px,3.5vw,64px)}
+.painel>img{height:clamp(64px,15vh,120px);align-self:flex-start}
+h1{font-weight:800;font-size:clamp(46px,6vw,92px);line-height:.9;letter-spacing:-.01em}
+.niveis{display:flex;gap:14px;max-width:620px}
+.nivel{flex:1;background:var(--branco);color:var(--preto);border-radius:22px;padding:12px 6px 14px;text-align:center;transition:transform .15s}
+.nivel b{display:block;font-size:clamp(44px,4.6vw,66px);font-weight:800;line-height:1}
+.nivel small{display:block;font:600 15px "Open Sans",sans-serif;margin-top:-6px}
+.nivel span{display:inline-block;margin-top:8px;background:var(--preto);color:var(--branco);border-radius:99px;padding:4px 18px;font-weight:700;font-size:20px;line-height:1.35}
+.nivel,.acoes .pilula,.barra .pilula{box-shadow:0 5px 0 #b48f00,0 9px 14px rgba(84,58,0,.35)}
+.nivel:active,.acoes .pilula:active,.barra .pilula:active{transform:translateY(4px);box-shadow:0 1px 0 #b48f00}
+.rodape{background:var(--preto);color:var(--branco);padding:12px 28px;display:flex;justify-content:center;align-items:center;gap:32px;font-size:15px}
+.rodape img{height:58px}
+.rodape i{font-style:normal;white-space:nowrap}
+
+/* jogo */
+#jogo{height:100vh;height:100dvh;overflow:hidden}
+.barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px 14px;background:var(--amarelo);}
+.barra .pilula{font-size:17px;padding:8px 20px}
+.botoes{display:flex;gap:8px}
+.placar{display:flex;gap:20px;font-size:15px}
+.placar b{font-size:25px;font-weight:800;line-height:1;margin-right:4px;font-variant-numeric:tabular-nums}
+.campo{flex:1;min-height:0;display:flex}
+/* mesa de madeira clara: tampo, luz por cima e a borda da frente */
+.tampo{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.3),transparent 60%,rgba(90,50,10,.2)),url("madeira.jpg") 50% 0/1000px;box-shadow:inset 0 7px 9px -5px rgba(60,35,0,.5)}
+.tampo::after{content:"";flex:none;height:18px;background:linear-gradient(#f7e6c4 0 3px,#c79c5f 3px,#a87c42);box-shadow:0 -1px 0 rgba(90,50,10,.35)}
+.mesa{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.achados{flex:none;width:280px;background:var(--preto);color:var(--branco);padding:20px;overflow:hidden}
+.achados b{display:block;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:25px;line-height:1.1;color:var(--amarelo);margin-bottom:12px}
+.vagas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;list-style:none;padding:0}
+.vagas li{aspect-ratio:1;border-radius:16%;border:2px dashed #777;overflow:hidden}
+.vagas .ok{border:3px solid var(--branco)}
+.vagas img{width:100%;height:100%;display:block}
+.grade{display:grid;gap:var(--vao)}
+.carta{--esp:calc(var(--lado)*.03);position:relative;width:var(--lado);height:var(--lado);padding:0;background:none;perspective:calc(var(--lado)*5);border-radius:14%}
+/* sombra da carta na mesa */
+.carta::before{content:"";position:absolute;inset:10% 2% -2%;border-radius:16%;background:rgba(74,42,8,.5);box-shadow:0 calc(var(--lado)*.015) calc(var(--lado)*.06) rgba(74,42,8,.5);transition:transform .25s,opacity .25s}
+.movendo{z-index:2}
+.movendo::before{transform:translateY(9%) scale(.92);opacity:.5}
+.miolo{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(calc(12deg + var(--rx,0deg))) rotateY(var(--ry,0deg));transition:transform .62s cubic-bezier(.4,.05,.3,1.1)}
+.virada .miolo{transform:rotateX(calc(12deg + var(--rx,0deg))) rotateY(calc(180deg + var(--ry,0deg)))}
+/* fatias empilhadas: formam a espessura */
+.fatia{position:absolute;inset:1.5%;border-radius:13%;background:#8a7350;transform:translateZ(calc(var(--esp)*var(--z)))}
+.fatia:nth-child(even){background:#a58c64}
+.face{position:absolute;inset:0;border-radius:14%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.verso{transform:translateZ(calc(var(--esp)*.5));background:linear-gradient(160deg,#ffdc45,#FECD00 45%,#f0bd00);display:grid;place-items:center;box-shadow:inset 0 0 0 calc(var(--lado)*.04) var(--preto)}
+.verso svg{width:54%;fill:var(--preto);filter:drop-shadow(0 calc(var(--lado)*.012) 0 rgba(255,255,255,.55))}
+.foto{transform:rotateY(180deg) translateZ(calc(var(--esp)*.5));}
+/* brilho que passa quando acha o par */
+.foto::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-110%)}
+.achada .foto::after{transform:translateX(110%);transition:transform .7s .4s}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .nome{position:absolute;inset:auto 0 3%;color:var(--branco);font-weight:800;font-size:clamp(9px,calc(var(--lado)*.175),32px);line-height:1.2;white-space:nowrap;text-align:center;text-shadow:0 0 .1em #000,0 0 .1em #000,0 .06em .16em #000,0 .08em .4em #000,0 0 .7em rgba(0,0,0,.8);opacity:0;transition:opacity .25s .15s}
+.achada .nome{opacity:1}
+.aviso{flex:none;align-self:center;margin:0 10px 10px;background:var(--preto);color:var(--branco);border-radius:99px;padding:5px 24px;font-weight:700;font-size:21px;line-height:1.4;text-align:center}
+
+/* fim */
+.final{flex:1;width:100%;max-width:1000px;margin:auto;padding:28px 20px;display:grid;grid-template-columns:230px 1fr;gap:12px 40px;align-items:center}
+.final>img{width:100%}
+h2{font-weight:800;font-size:clamp(42px,6vw,66px);line-height:1}
+.final p{margin:8px 0 18px}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;padding:14px;margin-bottom:20px;background:var(--branco);border-radius:24px;list-style:none}
+.album img{width:100%;border-radius:14px;display:block}
+.album li{font-family:"Baloo 2",sans-serif;font-weight:700;font-size:16px;line-height:1.5;text-align:center}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.convite{grid-column:1/-1;background:var(--preto);color:var(--branco);border-radius:24px;padding:16px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.convite .pilula{background:var(--amarelo);color:var(--preto)}
+
+@media(max-width:720px){
+ .barra{padding:10px 12px}
+ .barra .pilula{font-size:15px;padding:8px 13px}
+ .placar{gap:10px;font-size:13px;white-space:nowrap}
+ .placar b{font-size:20px;margin-right:3px}
+ .capa{flex-direction:column}
+ .mural{width:auto;height:40vh;flex:none;border:0;border-bottom:10px solid var(--branco)}
+ .fotos{width:max(150%,62vh);gap:9px}
+ .painel{align-items:center;text-align:center;gap:12px;padding:0 16px 18px;justify-content:flex-start}
+ .painel>img{height:88px;align-self:center;margin-top:-44px;position:relative}
+ h1{font-size:clamp(38px,11.8vw,60px)}
+ .niveis{width:100%;gap:10px}
+ .nivel span{font-size:18px;padding:3px 14px}
+ .campo{flex-direction:column}
+ .achados{width:auto;padding:8px 12px 10px}
+ .achados b{font-size:17px;margin-bottom:5px}
+ .vagas{grid-template-columns:repeat(var(--col),minmax(0,46px));gap:6px;justify-content:center}
+ .tampo::after{height:12px}
+ .aviso{font-size:17px;padding:4px 18px;margin-bottom:8px}
+ .rodape{gap:16px;padding:10px 16px;font-size:12.5px;line-height:1.4}
+ .rodape img{height:46px}
+ .final{grid-template-columns:1fr;text-align:center;align-content:center}
+ .final>img{width:auto;height:150px;margin:auto}
+ .album{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+ .album li{font-size:14px}
+ .acoes,.convite{justify-content:center}
+}
+@media(max-width:380px){.barra{gap:8px}.barra .pilula{font-size:13px;padding:8px 10px;white-space:nowrap}.placar{gap:7px;font-size:12px}.placar b{font-size:17px;margin-right:2px}}
+@media(max-height:480px){.achados{width:170px;padding:10px 12px}.achados b{font-size:17px;margin-bottom:6px}.vagas{gap:5px}.painel{gap:9px;padding-block:12px}h1{font-size:40px}.nivel{padding:6px 4px 8px}.nivel b{font-size:34px}.nivel span{font-size:16px;margin-top:3px}.rodape{padding:6px 16px}.rodape img{height:36px}.tampo::after{height:10px}}
+@media(max-height:480px){.barra{padding:4px 16px 9px}.aviso{font-size:15px;padding:2px 16px;margin-bottom:5px}}
+</style>
+</head>
+<body>
+<main id="inicio" class="tela ativa">
+ <div class="capa">
+  <div class="mural" aria-hidden="true"><div class="fotos" id="mural"></div></div>
+  <div class="painel">
+   <img src="logo.webp" alt="Central Pet">
+   <h1>Jogo da Memória</h1>
+   <p>Ache os pares e conheça os cachorros da Central Pet.</p>
+   <div class="niveis">
+    <button class="nivel" data-pares="6"><b>6</b><small>pares</small><span>Fácil</span></button>
+    <button class="nivel" data-pares="10"><b>10</b><small>pares</small><span>Médio</span></button>
+    <button class="nivel" data-pares="15"><b>15</b><small>pares</small><span>Difícil</span></button>
+   </div>
+  </div>
+ </div>
+ <footer class="rodape"><a href="../"><img src="logo-rodape.webp" alt="Ir para o site da Central Pet"></a><span>Av. Argentina, 333 - Centro, Pará de Minas - MG<br><i>(37) 3232-2626</i> · <i>WhatsApp (37) 99140-2626</i></span></footer>
+ <div class="faixa"></div>
+</main>
+
+<main id="jogo" class="tela">
+ <div class="barra">
+  <div class="botoes"><button class="pilula" id="sair">Sair</button><button class="pilula clara" id="som"></button></div>
+  <div class="placar"><span><b id="pares"></b>pares</span><span><b id="jogadas"></b>jogadas</span></div>
+ </div>
+ <div class="campo">
+  <div class="tampo">
+   <div class="mesa" id="mesa"><div class="grade" id="grade"></div></div>
+   <div class="aviso" id="aviso" role="status"></div>
+  </div>
+  <aside class="achados"><b>Pets que já achei</b><ul class="vagas" id="vagas"></ul></aside>
+ </div>
+ <div class="faixa"></div>
+</main>
+
+<main id="fim" class="tela">
+ <div class="final">
+  <img src="mascote.webp" alt="">
+  <div>
+   <h2 id="titulo-fim" tabindex="-1">Parabéns!</h2>
+   <p id="resumo"></p>
+   <ul class="album" id="album"></ul>
+   <div class="acoes"><button class="pilula" id="denovo">Jogar de novo</button><button class="pilula clara" id="trocar">Trocar nível</button></div>
+  </div>
+  <div class="convite"><span>Seu pet também merece um banho caprichado.</span><a class="pilula" href="https://wa.me/5537991402626" target="_blank" rel="noopener">WhatsApp (37) 99140-2626</a></div>
+ </div>
+ <div class="faixa"></div>
+</main>
+
+<script>
+const PETS=[["Amora", "fotos/01.webp"], ["Apolo", "fotos/02.webp"], ["Aurora", "fotos/03.webp"], ["Bela", "fotos/04.webp"], ["Bela e Luna", "fotos/05.webp"], ["Belinha", "fotos/06.webp"], ["Belinha", "fotos/07.webp"], ["Belinha", "fotos/08.webp"], ["Bento", "fotos/09.webp"], ["Bento", "fotos/10.webp"], ["Bob", "fotos/11.webp"], ["Bob", "fotos/12.webp"], ["Bruno", "fotos/13.webp"], ["Caio", "fotos/14.webp"], ["Chanel", "fotos/15.webp"], ["Charlotte", "fotos/16.webp"], ["Charlotte", "fotos/17.webp"], ["Chico", "fotos/18.webp"], ["Chico", "fotos/19.webp"], ["Chocolate", "fotos/20.webp"], ["Chocolate", "fotos/21.webp"], ["Clarinha", "fotos/22.webp"], ["Dante", "fotos/23.webp"], ["Dingo", "fotos/24.webp"], ["Duck", "fotos/25.webp"], ["Estrelinha", "fotos/26.webp"], ["Flock", "fotos/27.webp"], ["Fred", "fotos/28.webp"], ["Fred", "fotos/29.webp"], ["Fred", "fotos/30.webp"], ["Fred", "fotos/31.webp"], ["Gisele", "fotos/32.webp"], ["Havena", "fotos/33.webp"], ["Hope", "fotos/34.webp"], ["Jhon Jhon", "fotos/35.webp"], ["Jolie", "fotos/36.webp"], ["Juju", "fotos/37.webp"], ["Juju", "fotos/38.webp"], ["Jujuba", "fotos/39.webp"], ["Juninho", "fotos/40.webp"], ["Kekel", "fotos/41.webp"], ["Lexie", "fotos/42.webp"], ["Lili", "fotos/43.webp"], ["Lili", "fotos/44.webp"], ["Lilica", "fotos/45.webp"], ["Lorenzo", "fotos/46.webp"], ["Lulu", "fotos/47.webp"], ["Luna", "fotos/48.webp"], ["Luna", "fotos/49.webp"], ["Luna", "fotos/50.webp"], ["Luna", "fotos/51.webp"], ["Lupi", "fotos/52.webp"], ["Lupita", "fotos/53.webp"], ["Madalena", "fotos/54.webp"], ["Marie", "fotos/55.webp"], ["Maya", "fotos/56.webp"], ["Maya", "fotos/57.webp"], ["Maya", "fotos/58.webp"], ["Maya", "fotos/59.webp"], ["Mel", "fotos/60.webp"], ["Mel", "fotos/61.webp"], ["Mick", "fotos/62.webp"], ["Minnie", "fotos/63.webp"], ["Nick", "fotos/64.webp"], ["Nina", "fotos/65.webp"], ["Nina", "fotos/66.webp"], ["Nina", "fotos/67.webp"], ["Nug", "fotos/68.webp"], ["Ozzy", "fotos/69.webp"], ["Pimpão", "fotos/70.webp"], ["Pingo", "fotos/71.webp"], ["Pingo", "fotos/72.webp"], ["Potter", "fotos/73.webp"], ["Snoopy", "fotos/74.webp"], ["Suzy", "fotos/75.webp"], ["Ted", "fotos/76.webp"], ["Ted", "fotos/77.webp"], ["Ted", "fotos/78.webp"], ["Theo", "fotos/79.webp"], ["Thor", "fotos/80.webp"], ["Tikinha", "fotos/81.webp"], ["Toby", "fotos/82.webp"], ["Tulinha", "fotos/83.webp"], ["Xang", "fotos/84.webp"], ["Zara", "fotos/85.webp"], ["Zaya", "fotos/86.webp"], ["Zeca", "fotos/87.webp"], ["Zeca", "fotos/88.webp"], ["Zoe", "fotos/89.webp"]]; // [nome, foto]
+const $=id=>document.getElementById(id);
+const PATA='<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="11" cy="19" rx="4.4" ry="5.6"/><ellipse cx="19" cy="11" rx="4.4" ry="5.6"/><ellipse cx="29" cy="11" rx="4.4" ry="5.6"/><ellipse cx="37" cy="19" rx="4.4" ry="5.6"/><path d="M14 35C10 28 18 22 24 22s14 6 10 13c-3 5-17 5-20 0Z"/></svg>';
+// Três fatias entre a frente e o verso dão a espessura da carta.
+const FATIAS=Array.from({length:3},(_,i)=>'<span class="fatia" style="--z:'+(i/2*.96-.48).toFixed(3)+'"></span>').join('');
+// As animações rodam sempre, mesmo com os efeitos do Windows desligados (pedido da loja).
+// Som da carta: feito na hora, sem arquivo. Um sopro de papel e a batida na mesa.
+// O navegador pode bloquear a memória; o jogo funciona sem ela.
+const ler=c=>{try{return JSON.parse(localStorage.getItem(c))}catch{return null}};
+let audio,mudo=ler('cp-mudo')===true;
+function somCarta(ctx,t){
+ const n=Math.floor(ctx.sampleRate*.26),buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+ const tom=.92+Math.random()*.16;
+ const sopro=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+ sopro.buffer=buf;f.type='bandpass';f.Q.value=.9;
+ f.frequency.setValueAtTime(900*tom,t);f.frequency.exponentialRampToValueAtTime(4200*tom,t+.13);f.frequency.exponentialRampToValueAtTime(1500*tom,t+.25);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.09);g.gain.exponentialRampToValueAtTime(.0001,t+.25);
+ sopro.connect(f).connect(g).connect(ctx.destination);sopro.start(t);
+ const b=t+.4,estalo=ctx.createBufferSource(),fe=ctx.createBiquadFilter(),ge=ctx.createGain();
+ estalo.buffer=buf;fe.type='lowpass';fe.frequency.value=1700*tom;
+ ge.gain.setValueAtTime(.0001,t);ge.gain.setValueAtTime(.7,b);ge.gain.exponentialRampToValueAtTime(.0001,b+.05);
+ estalo.connect(fe).connect(ge).connect(ctx.destination);estalo.start(b,0,.06);
+ const o=ctx.createOscillator(),go=ctx.createGain();
+ o.frequency.setValueAtTime(190*tom,b);o.frequency.exponentialRampToValueAtTime(85,b+.08);
+ go.gain.setValueAtTime(.45,b);go.gain.exponentialRampToValueAtTime(.0001,b+.1);
+ o.connect(go).connect(ctx.destination);o.start(b);o.stop(b+.11);
+}
+// Plililim do acerto: quatro notas de sininho subindo.
+function somAcerto(ctx,t){
+ [1046.5,1318.5,1568,2093].forEach((nota,i)=>{
+  const q=t+i*.085,dura=i===3?.75:.32;
+  [[1,.2],[2,.07],[3.01,.025]].forEach(([mult,vol])=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.frequency.value=nota*mult;
+   g.gain.setValueAtTime(.0001,q);g.gain.exponentialRampToValueAtTime(vol,q+.008);g.gain.exponentialRampToValueAtTime(.0001,q+dura/Math.sqrt(mult));
+   o.connect(g).connect(ctx.destination);o.start(q);o.stop(q+dura+.02);
+  });
+ });
+}
+// Clique dos botões: um "toc" curto e macio.
+function somClique(ctx,t){
+ [[620,300,.4,.07],[1240,700,.12,.035]].forEach(([de,ate,vol,dura])=>{
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(de,t);o.frequency.exponentialRampToValueAtTime(ate,t+dura);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dura);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dura+.01);
+ });
+}
+function tocar(som=somCarta,espera=.01){
+ if(mudo)return;
+ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();som(audio,audio.currentTime+espera)}catch{}
+}
+function botaoSom(){$('som').textContent=mudo?'Ligar som':'Desligar som'}
+function saltar(c,altura,ms){
+ c.classList.add('movendo');
+ c.querySelector('.miolo').animate([{translate:'0 0',scale:1},{translate:'0 -'+altura+'%',scale:1+altura/100,offset:.45},{translate:'0 0',scale:1}],{duration:ms,easing:'ease-in-out'}).onfinish=()=>c.classList.remove('movendo');
+}
+// Acertou: dois pulinhos com uma balançada, logo depois de a carta pousar.
+function comemorar(c){
+ const m=c.querySelector('.miolo'),q=(y,s,g,offset,easing)=>({translate:'0 '+y+'%',scale:s,rotate:g+'deg',offset,easing});
+ c.classList.add('movendo');
+ m.animate([q(0,'1 1',0,0,'ease-out'),q(3,'1.06 .92',0,.1,'ease-out'),q(-30,'1.08 1.1',-7,.34,'ease-in'),q(2,'1.07 .92',0,.56,'ease-out'),q(-13,'1.03 1.05',5,.75,'ease-in'),q(0,'1 1',0,1)],{duration:850,delay:600}).onfinish=()=>c.classList.remove('movendo');
+}
+// No computador, a carta inclina seguindo o mouse.
+function inclinar(c){
+ c.onpointermove=e=>{
+  if(e.pointerType!=='mouse')return;
+  const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/q.width-.5,y=(e.clientY-q.top)/q.height-.5;
+  c.style.setProperty('--ry',(x*26).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*20).toFixed(1)+'deg');
+ };
+ c.onpointerleave=()=>{c.style.removeProperty('--rx');c.style.removeProperty('--ry')};
+}
+let total=6,abertas=[],achados=[],jogadas=0,partida=0;
+
+const gravar=(c,v)=>{try{localStorage.setItem(c,JSON.stringify(v))}catch{}};
+function embaralhar(l){for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}
+
+// Fila com todos os pets: ninguém repete antes de todos aparecerem.
+// Pets com o mesmo nome não caem na mesma partida.
+let fila=(ler('cp-fila')||[]).filter(i=>PETS[i]);
+function sortear(n){
+ const sorteio=[],nomes=new Set();
+ const pegar=()=>{fila=fila.filter(i=>{
+  if(sorteio.length<n&&!nomes.has(PETS[i][0])){sorteio.push(i);nomes.add(PETS[i][0]);return false}
+  return true})};
+ pegar();
+ if(sorteio.length<n){
+  const usados=new Set([...sorteio,...fila]);
+  fila=fila.concat(embaralhar(PETS.map((_,i)=>i).filter(i=>!usados.has(i))));
+  pegar();
+ }
+ gravar('cp-fila',fila);
+ return sorteio;
+}
+function mostrar(id){document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('ativa',t.id===id));scrollTo(0,0)}
+function placar(){$('pares').textContent=achados.length+'/'+total;$('jogadas').textContent=jogadas}
+
+function comecar(n){
+ partida++;total=n;abertas=[];achados=[];jogadas=0;
+ const g=$('grade');g.innerHTML='';
+ const sorteio=sortear(n);
+ embaralhar([...sorteio,...sorteio]).forEach((p,k)=>{
+  const b=document.createElement('button');
+  b.className='carta';b.dataset.pet=p;b.dataset.pos=k+1;b.setAttribute('aria-label','Carta '+(k+1)+', fechada');
+  b.innerHTML='<span class="miolo">'+FATIAS+'<span class="face verso">'+PATA+'</span><span class="face foto"><img alt="" draggable="false" src="'+PETS[p][1]+'"><span class="nome">'+PETS[p][0]+'</span></span></span>';
+  b.onclick=()=>virar(b);
+  inclinar(b);g.append(b);
+  // Cartas caem na mesa, uma depois da outra.
+  b.animate([{opacity:0,transform:'translateY(-40px) scale(1.25)'},{opacity:1,transform:'none'}],{duration:300,delay:k*22,easing:'cubic-bezier(.3,.6,.4,1)',fill:'backwards'});
+ });
+ $('vagas').style.setProperty('--col',n>10?8:n);
+ $('vagas').innerHTML='<li></li>'.repeat(n);
+ placar();$('aviso').textContent='Toque em duas cartas';
+ mostrar('jogo');medir();
+}
+function virar(c){
+ if(abertas.length===2||c.classList.contains('virada'))return;
+ c.classList.add('virada');saltar(c,20,620);tocar();abertas.push(c);
+ c.setAttribute('aria-label','Carta '+c.dataset.pos+', '+PETS[c.dataset.pet][0]);
+ if(abertas.length<2)return;
+ jogadas++;
+ const [a,b]=abertas,rodada=partida;
+ if(a.dataset.pet===b.dataset.pet){
+  achados.push(+a.dataset.pet);abertas=[];
+  for(const x of [a,b]){x.classList.add('achada');comemorar(x)}
+  tocar(somAcerto,.6);
+  // Depois do pulinho, o pet entra no quadro "Pets que já achei".
+  const vaga=$('vagas').children[achados.length-1],pet=PETS[a.dataset.pet];
+  setTimeout(()=>{if(rodada!==partida)return;
+   vaga.className='ok';vaga.innerHTML='<img alt="'+pet[0]+'" src="'+pet[1]+'">';
+   vaga.animate([{scale:.4},{scale:1.18,offset:.6},{scale:1}],{duration:320,easing:'ease-out'});
+  },1000);
+  $('aviso').textContent='Você achou: '+PETS[a.dataset.pet][0]+'!';
+  if(achados.length===total)setTimeout(()=>{if(rodada===partida)terminar()},2000);
+ }else{
+  $('aviso').textContent='Quase! Tente de novo';
+  setTimeout(()=>{
+   if(rodada!==partida)return;
+   tocar();
+   for(const x of [a,b]){x.classList.remove('virada');saltar(x,14,620);x.setAttribute('aria-label','Carta '+x.dataset.pos+', fechada')}
+   abertas=[];
+  },1300);
+ }
+ placar();
+}
+function terminar(){
+ const chave='cp-recorde-'+total,antes=ler(chave);
+ let texto='Você achou os '+total+' pares em '+jogadas+' jogadas.';
+ if(antes&&jogadas<antes)texto+=' Novo recorde neste aparelho!';
+ else if(antes)texto+=' O recorde neste aparelho é '+antes+'.';
+ if(!antes||jogadas<antes)gravar(chave,jogadas);
+ $('resumo').textContent=texto;
+ $('album').innerHTML=achados.map(i=>'<li><img alt="" src="'+PETS[i][1]+'">'+PETS[i][0]+'</li>').join('');
+ mostrar('fim');$('titulo-fim').focus({preventScroll:true});
+}
+// Escolhe o número de colunas que deixa as cartas maiores, sem rolar a tela.
+function medir(){
+ const m=$('mesa'),n=total*2,w=m.clientWidth-24,h=m.clientHeight-24;
+ if(w<=0||h<=0)return;
+ const vao=Math.max(9,Math.min(20,w*.018));let melhor=[0,1];
+ for(let c=2;c<=n/2;c++){if(n%c)continue;const l=n/c,s=Math.min((w-vao*(c-1))/c,(h-vao*(l-1))/l,200);if(s>melhor[0])melhor=[s,c]}
+ const g=$('grade');
+ g.style.setProperty('--vao',vao+'px');g.style.setProperty('--lado',Math.floor(melhor[0])+'px');
+ g.style.gridTemplateColumns='repeat('+melhor[1]+',auto)';
+}
+addEventListener('resize',medir);
+$('mural').innerHTML=embaralhar(PETS.map(p=>p[1])).slice(0,36).map(f=>'<img alt="" src="'+f+'">').join('');
+botaoSom();
+$('som').onclick=()=>{mudo=!mudo;gravar('cp-mudo',mudo);botaoSom()};
+// Todo botão faz o clique; as cartas têm o som próprio delas.
+addEventListener('click',e=>{if(e.target.closest('button:not(.carta)'))tocar(somClique)});
+document.querySelectorAll('.nivel').forEach(b=>b.onclick=()=>comecar(+b.dataset.pares));
+$('sair').onclick=$('trocar').onclick=()=>{partida++;mostrar('inicio')};
+$('denovo').onclick=()=>comecar(total);
+</script>
+</body>
+</html>
